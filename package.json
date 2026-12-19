@@ -1,0 +1,1 @@
+{"name":"ttpttm","version":"1.0.0","private":true,"type":"module","description":"Shared expenses for trips, meals and everyday life","scripts":{"start":"node server.mjs","test":"node --test test/*.test.mjs","check":"node --check server.mjs && node --check public/app.js && node --check public/ledger.js"},"engines":{"node":">=22"}}
