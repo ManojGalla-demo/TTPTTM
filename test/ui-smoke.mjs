@@ -1,0 +1,31 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+const dir=await mkdtemp(join(tmpdir(),'ttpttm-ui-'));
+const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',DATA_DIR:dir},stdio:['ignore','pipe','inherit']});
+const port=await new Promise((resolve,reject)=>{const tm=setTimeout(()=>reject(Error('Server timeout')),10000);server.stdout.on('data',d=>{const m=String(d).match(/port (\d+)/);if(m){clearTimeout(tm);resolve(m[1]);}});server.once('error',reject);});
+let browser;
+try {
+  browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await page.addInitScript(()=>{window.TTPTTMAndroid={copyText(){},saveExport(){}}});
+  page.on('pageerror',e=>console.error('Browser error:',e));
+  await page.goto(`http://127.0.0.1:${port}/`);
+  await page.locator('[data-action=new-group]').first().click();
+  await page.locator('#group-form [name=name]').fill('Browser smoke');
+  await page.locator('#group-form [name=members]').fill('Friend');
+  await page.locator('[data-action=save-group]').click();
+  await page.getByRole('heading',{name:'Browser smoke'}).waitFor();
+  await page.getByRole('button',{name:'Add expense',exact:true}).click();
+  await page.locator('#expense-form [name=title]').fill('Smoke lunch');
+  await page.locator('#expense-form [name=amount]').fill('100');
+  const preview=await page.locator('#split-preview').innerText();assert.match(preview,/Ready to save/);
+  await page.locator('[data-action=save-expense]').click();
+  const err=await page.locator('#form-error').textContent().catch(()=>null);assert.equal(err||'', '');
+  await page.getByRole('button',{name:/Smoke lunch/}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ttpttm-v1')).records.find(r=>r.group.name==='Browser smoke').group.expenses[0].amount),10000);
+  console.log('Mobile Chromium UI smoke passed.');
+} finally {await browser?.close();server.kill();await rm(dir,{recursive:true,force:true});}

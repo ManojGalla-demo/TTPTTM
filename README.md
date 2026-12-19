@@ -53,7 +53,7 @@ android/     Android shell with bundled web assets and instrumentation test
 
 Run `npm run check` to check JavaScript syntax and `npm test` for the automated tests. No npm install is needed.
 
-## Android app (v1.1.0)
+## Android app (v1.1.1)
 
 TTPTTM includes an Android 8.0+ APK project (`com.ttpttm.app`) that embeds the same local ledger using Android WebView's secure asset origin. A reasonably current Android System WebView is required. The app does not need a server or network connection to record and split expenses. Android’s document picker handles receipts and JSON import, and its document saver exports JSON backups and CSV files. Device-local data is not automatically backed up; export before removing the app.
 

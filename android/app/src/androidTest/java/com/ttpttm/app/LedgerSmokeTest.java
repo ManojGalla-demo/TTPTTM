@@ -25,7 +25,8 @@ public final class LedgerSmokeTest {
             if ("true".equals(js(scenario, expression))) return;
             Thread.sleep(250);
         } while (System.currentTimeMillis() < deadline);
-        fail("Condition did not become true: " + expression);
+        String diagnostics = js(scenario, "JSON.stringify({error:document.querySelector('#form-error')?.textContent, preview:document.querySelector('#split-preview')?.textContent, modal:document.querySelector('#modal')?.open, amount:document.querySelector('#expense-form [name=amount]')?.value, currency:document.querySelector('#expense-form [name=currency]')?.value})");
+        fail("Condition did not become true: " + expression + " ; " + diagnostics);
     }
     @Test public void createExpenseAndRestoreAfterRecreation() throws Exception {
         String groupName = "Android smoke " + System.currentTimeMillis();
@@ -37,7 +38,9 @@ public final class LedgerSmokeTest {
             awaitTrue(scenario, "document.body.innerText.includes('" + groupName + "') && !document.querySelector('#modal').open");
             js(scenario, "document.querySelector('[data-action=new-expense]').click()");
             awaitTrue(scenario, "!!document.querySelector('#expense-form')");
-            js(scenario, "document.querySelector('#expense-form [name=title]').value='Smoke lunch'; document.querySelector('#expense-form [name=amount]').value='100'; document.querySelector('[data-action=save-expense]').click()");
+            js(scenario, "document.querySelector('#expense-form [name=title]').value='Smoke lunch'; document.querySelector('#expense-form [name=amount]').value='100'; document.querySelector('#expense-form [name=amount]').dispatchEvent(new Event('input',{bubbles:true}));");
+            awaitTrue(scenario, "document.querySelector('#split-preview')?.textContent.includes('Ready to save')");
+            js(scenario, "document.querySelector('[data-action=save-expense]').click()");
             awaitTrue(scenario, "document.body.innerText.includes('Smoke lunch') && !document.querySelector('#modal').open");
             awaitTrue(scenario, "JSON.parse(localStorage.getItem('ttpttm-v1')).records.some(r=>r.group.name==='" + groupName + "'&&r.group.expenses.some(e=>e.title==='Smoke lunch'&&e.amount===10000))");
             scenario.recreate();
