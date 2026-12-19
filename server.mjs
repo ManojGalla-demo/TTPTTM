@@ -5,7 +5,7 @@ import {resolve,extname,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateGroup} from './public/ledger.js';
 const root=dirname(fileURLToPath(import.meta.url));const data=resolve(process.env.DATA_DIR||resolve(root,'data'));await mkdir(data,{recursive:true,mode:0o700});
-const assets=new Set(['index.html','styles.css','app.js','ledger.js','manifest.webmanifest','sw.js','icon.png']);const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
+const assets=new Set(['index.html','styles.css','app.js','ledger.js','native.js','manifest.webmanifest','sw.js','icon.png']);const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};
 const send=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
 async function body(req){let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>5*1024*1024)throw Object.assign(Error('Group exceeds the 5 MB sharing limit. Remove some receipts.'),{status:413});chunks.push(chunk);}try{return JSON.parse(Buffer.concat(chunks));}catch{throw Object.assign(Error('Invalid JSON.'),{status:400});}}
 const file=token=>resolve(data,token+'.json');
@@ -17,6 +17,14 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
  try {
  const url=new URL(req.url,'http://localhost');const path=url.pathname;
+ // Only the bundled Android app origin may make cross-origin API requests.
+ if(path.startsWith('/api/')&&req.headers.origin==='https://appassets.androidplatform.net'){
+  res.setHeader('Access-Control-Allow-Origin','https://appassets.androidplatform.net');
+  res.setHeader('Vary','Origin');
+  res.setHeader('Access-Control-Allow-Methods','GET, POST, PUT, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type');
+  if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
+ }
  if(path==='/api/health'&&req.method==='GET')return send(res,200,{ok:true});
  if(path==='/api/groups'&&req.method==='POST'){
    const {group}=await body(req);validateGroup(group);const token=randomBytes(32).toString('hex');const entry={version:1,group};await store(token,entry);return send(res,201,{token,...entry});

@@ -34,7 +34,7 @@ Run the Node server on a host accessible to all group members. Use HTTPS (e.g., 
 - Docker: `docker build -t ttpttm .` then `docker run --rm -p 3000:3000 -v ttpttm-data:/app/data ttpttm`.
 - Static hosting of the `public/` directory supports local-only use with HTTPS; it cannot sync shared groups without the server.
 - The server uses a single process, JSON files, atomic writes, and optimistic version checks. Keep the shared group files on a private volume. Do not commit data files or receipts to Git.
-- Use an HTTPS reverse proxy, suitable rate limits, access restrictions, request-size limits and backups if exposing the app outside a trusted network. Share links are unguessable 256-bit bearer capabilities, not authenticated user accounts; anyone with a link can read and edit that group. Link revocation and account/role-based permissions are not yet implemented. No payment processing, receipt OCR, automatically fetched FX rates, native APK, push notifications, or cloud account service is included. Do not deploy the self-hosted server as a public multi-tenant production service without additional security hardening.
+- Use an HTTPS reverse proxy, suitable rate limits, access restrictions, request-size limits and backups if exposing the app outside a trusted network. Share links are unguessable 256-bit bearer capabilities, not authenticated user accounts; anyone with a link can read and edit that group. Link revocation and account/role-based permissions are not yet implemented. No payment processing, receipt OCR, automatically fetched FX rates, push notifications, or cloud account service is included. Do not deploy the self-hosted server as a public multi-tenant production service without additional security hardening.
 - Group sharing has a 5 MB payload limit. Browser storage limits also apply; export backups before clearing browser data. No shared server data is included in the repo.
 
 ## Calculation rules
@@ -48,6 +48,17 @@ public/       Offline-capable responsive UI, manifest, service worker
 ledger.js    (in public/) Currency, split, balance and validation engine
 server.mjs   Static server and versioned shared-group API
 test/        Calculation and API/concurrency tests
+android/     Android shell with bundled web assets and instrumentation test
 ```
 
 Run `npm run check` to check JavaScript syntax and `npm test` for the automated tests. No npm install is needed.
+
+## Android app (v1.1.0)
+
+TTPTTM includes an Android 8.0+ APK project (`com.ttpttm.app`) that embeds the same local ledger using Android WebView's secure asset origin. A reasonably current Android System WebView is required. The app does not need a server or network connection to record and split expenses. Android’s document picker handles receipts and JSON import, and its document saver exports JSON backups and CSV files. Device-local data is not automatically backed up; export before removing the app.
+
+To download a test build, open **Actions → Verify and build TTPTTM Android → latest successful Android job → TTPTTM-Android-debug**. Unzip the artifact, then install `TTPTTM-debug.apk` on your test handset. It is debug-signed, not a Play Store release. CI runners can generate different debug keys; if an update cannot install over an earlier debug build, export your backup before uninstalling.
+
+To build locally, install JDK 17, Gradle 8.9, Android platform 35 and build tools 35.0.0, then run `gradle -p android :app:assembleDebug`. The CI also verifies APK signatures, checks all ledger tests, compiles the Android smoke test, and on main-branch pushes runs it using an API 35 emulator.
+
+To share groups in the Android app, deploy the included Node server via HTTPS, enter its origin under **Settings → Sharing server**, test the connection, and save it. Paste invite links for that exact server. The app will never switch servers automatically from an invite; remove local shared groups after exporting a backup before changing servers. No hosting is preconfigured and no group data leaves the device until you explicitly use the sharing feature. Cross-origin API access is restricted to the bundled Android asset origin, but this is not user authentication.

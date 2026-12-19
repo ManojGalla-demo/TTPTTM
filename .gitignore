@@ -3,3 +3,10 @@ data/
 .env
 *.log
 .DS_Store
+android/.gradle/
+android/**/build/
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
